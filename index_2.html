@@ -1,0 +1,2321 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>StatDuel: Football Stats Guessing Game</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo+Black&family=Space+Grotesk:wght@500;700&family=IBM+Plex+Mono:wght@400;600&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --pitch: #17132A;
+    --pitch-dark: #0A0714;
+    --chalk: #FFFFFF;
+    --chalk-dim: #B0A4D6;
+    --gold: #D6FF3D;
+    --gold-dim: #7C8C1F;
+    --red: #FF2E7E;
+    --cyan: #2EE6FF;
+    --line: rgba(255,255,255,0.14);
+    --display: 'Archivo Black', sans-serif;
+    --mono: 'IBM Plex Mono', monospace;
+    --body: 'Space Grotesk', sans-serif;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    background: var(--pitch-dark);
+    background-image:
+      radial-gradient(circle at 15% 8%, rgba(214,255,61,0.16), transparent 40%),
+      radial-gradient(circle at 88% 18%, rgba(255,46,126,0.16), transparent 38%),
+      radial-gradient(circle at 50% 95%, rgba(46,230,255,0.10), transparent 45%),
+      repeating-linear-gradient(45deg, rgba(255,255,255,0.025) 0px, rgba(255,255,255,0.025) 1px, transparent 1px, transparent 22px);
+    color: var(--chalk);
+    font-family: var(--body);
+    font-weight: 500;
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding: 24px 16px 40px;
+  }
+
+  .wrap { width: 100%; max-width: 480px; }
+
+  header { text-align: center; margin-bottom: 20px; }
+
+  .eyebrow {
+    font-family: var(--mono);
+    font-size: 11px;
+    letter-spacing: 0.18em;
+    color: var(--gold);
+    text-transform: uppercase;
+    margin-bottom: 8px;
+  }
+
+  h1 {
+    font-family: var(--display);
+    font-size: 40px;
+    line-height: 0.95;
+    letter-spacing: -0.01em;
+    text-transform: uppercase;
+    text-shadow: 0 0 30px rgba(214,255,61,0.25);
+  }
+
+  h1 span { color: var(--red); }
+  h1 .or-word { color: var(--cyan); font-size: 0.55em; vertical-align: middle; }
+
+  .subtitle {
+    font-size: 13px;
+    color: var(--chalk-dim);
+    margin-top: 10px;
+  }
+
+  /* Scoreboard streak display */
+  .scoreboard {
+    display: flex;
+    justify-content: center;
+    gap: 10px;
+    margin: 22px 0 18px;
+  }
+
+  .score-tile {
+    background: var(--pitch);
+    border: 2px solid var(--line);
+    border-radius: 14px;
+    padding: 10px 20px;
+    text-align: center;
+    min-width: 90px;
+  }
+
+  .score-tile:first-child {
+    border-color: rgba(214,255,61,0.4);
+    box-shadow: 0 0 22px rgba(214,255,61,0.12);
+  }
+
+  .score-tile:last-child {
+    border-color: rgba(46,230,255,0.35);
+    box-shadow: 0 0 22px rgba(46,230,255,0.1);
+  }
+
+  .score-tile .num {
+    font-family: var(--display);
+    font-size: 26px;
+    color: var(--gold);
+    font-variant-numeric: tabular-nums;
+  }
+
+  .score-tile:last-child .num { color: var(--cyan); }
+
+  .score-tile .lbl {
+    font-family: var(--mono);
+    font-size: 9px;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--chalk-dim);
+    margin-top: 2px;
+  }
+
+  /* Matchup card */
+  .matchup {
+    background: var(--pitch);
+    border: 2px solid var(--line);
+    border-radius: 20px;
+    overflow: hidden;
+    box-shadow: 0 20px 60px rgba(0,0,0,0.45), 0 0 0 1px rgba(255,255,255,0.03);
+  }
+
+  .stat-banner {
+    background: linear-gradient(90deg, var(--gold), #9CFF3D);
+    color: var(--pitch-dark);
+    text-align: center;
+    padding: 12px 12px;
+    font-family: var(--display);
+    font-size: 13px;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+  }
+
+  .players {
+    display: grid;
+    grid-template-columns: 1fr auto 1fr;
+    align-items: stretch;
+  }
+
+  .player-panel {
+    padding: 26px 16px;
+    text-align: center;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 6px;
+    background: transparent;
+    border: none;
+    border-left: 1px solid transparent;
+    border-right: 1px solid transparent;
+    color: inherit;
+    font-family: inherit;
+    cursor: pointer;
+    transition: background 0.15s ease;
+    width: 100%;
+  }
+
+  .player-panel:hover:not(:disabled) { background: rgba(214,255,61,0.10); }
+  .player-panel:disabled { cursor: default; }
+
+  .player-panel.correct-pick {
+    background: rgba(214,255,61,0.18);
+    box-shadow: inset 0 0 0 1px var(--gold);
+    animation: correctPulse 0.55s ease;
+  }
+
+  .player-panel.wrong-pick {
+    background: rgba(255,46,126,0.16);
+    box-shadow: inset 0 0 0 1px var(--red);
+    animation: wrongShake 0.4s ease;
+  }
+
+  @keyframes correctPulse {
+    0% { transform: scale(1); box-shadow: inset 0 0 0 1px var(--gold), 0 0 0 rgba(214,255,61,0); }
+    45% { transform: scale(1.045); box-shadow: inset 0 0 0 1px var(--gold), 0 0 34px rgba(214,255,61,0.55); }
+    100% { transform: scale(1); box-shadow: inset 0 0 0 1px var(--gold), 0 0 18px rgba(214,255,61,0.3); }
+  }
+
+  @keyframes wrongShake {
+    0%, 100% { transform: translateX(0); }
+    25% { transform: translateX(-4px); }
+    75% { transform: translateX(4px); }
+  }
+
+  .vs-divider {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 0 4px;
+  }
+
+  .vs-divider span {
+    font-family: var(--display);
+    font-size: 13px;
+    color: var(--gold-dim);
+    writing-mode: vertical-rl;
+  }
+
+  .p-name {
+    font-family: var(--display);
+    font-size: 17px;
+    text-transform: uppercase;
+    line-height: 1.15;
+  }
+
+  .p-meta {
+    font-family: var(--mono);
+    font-size: 11px;
+    color: var(--chalk-dim);
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+  }
+
+  .p-value {
+    font-family: var(--mono);
+    font-size: 34px;
+    font-weight: 600;
+    color: var(--gold);
+    margin-top: 4px;
+    font-variant-numeric: tabular-nums;
+  }
+
+  /* Mystery panel, split-flap style */
+  .flap {
+    background: var(--pitch-dark);
+    border: 1px solid var(--line);
+    border-radius: 4px;
+    padding: 3px 10px;
+    font-family: var(--mono);
+    font-size: 12px;
+    letter-spacing: 0.06em;
+    color: var(--chalk-dim);
+    min-height: 22px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  .flap.revealed { color: var(--chalk); border-color: var(--gold-dim); }
+
+  .mystery-mark {
+    font-family: var(--display);
+    font-size: 30px;
+    color: var(--chalk-dim);
+    letter-spacing: 0.1em;
+    margin-bottom: 4px;
+  }
+
+  .flap-stack {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    width: 100%;
+  }
+
+  .flap.hidden-field {
+    color: var(--gold-dim);
+    border-style: dashed;
+  }
+
+  .guess-row {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    border-top: 1px solid var(--line);
+  }
+
+  button.guess {
+    background: transparent;
+    border: none;
+    color: var(--chalk);
+    font-family: var(--body);
+    font-weight: 700;
+    font-size: 14px;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    padding: 16px 8px;
+    cursor: pointer;
+    transition: background 0.15s ease;
+  }
+
+  button.guess:first-child { border-right: 1px solid var(--line); }
+  button.guess:hover:not(:disabled) { background: rgba(214,255,61,0.12); }
+  button.guess:disabled { opacity: 0.35; cursor: default; }
+
+  button.guess .arrow { color: var(--gold); margin-right: 6px; }
+
+  /* Result banner */
+  .result {
+    display: none;
+    text-align: center;
+    padding: 18px 16px 6px;
+    animation: rise 0.25s ease;
+  }
+
+  @keyframes rise { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: translateY(0); } }
+
+  .result.show { display: block; }
+
+  .result-tag {
+    display: inline-block;
+    font-family: var(--mono);
+    font-size: 11px;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    padding: 4px 12px;
+    border-radius: 999px;
+    margin-bottom: 10px;
+  }
+
+  .result-tag.correct { background: rgba(214,255,61,0.18); color: var(--gold); }
+  .result-tag.wrong { background: rgba(255,46,126,0.2); color: #FF9DBE; }
+
+  .result-detail {
+    font-size: 13px;
+    color: var(--chalk-dim);
+    margin-bottom: 14px;
+  }
+
+  .result-actions {
+    display: flex;
+    gap: 10px;
+    justify-content: center;
+    padding-bottom: 16px;
+  }
+
+  .btn {
+    font-family: var(--body);
+    font-weight: 700;
+    font-size: 13px;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    padding: 12px 22px;
+    border-radius: 999px;
+    border: 2px solid var(--line);
+    background: transparent;
+    color: var(--chalk);
+    cursor: pointer;
+    transition: transform 0.1s ease;
+  }
+
+  .btn:active { transform: scale(0.96); }
+
+  .btn.primary {
+    background: var(--gold);
+    color: var(--pitch-dark);
+    border-color: var(--gold);
+    box-shadow: 0 0 24px rgba(214,255,61,0.35);
+  }
+
+  footer {
+    margin-top: 28px;
+    text-align: center;
+    font-size: 11px;
+    color: var(--chalk-dim);
+    line-height: 1.6;
+  }
+
+  footer a { color: var(--chalk-dim); text-decoration: underline; }
+
+  .legal-note {
+    max-width: 380px;
+    margin: 10px auto 0;
+    font-size: 10.5px;
+    color: rgba(185,196,184,0.6);
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .result { animation: none; }
+  }
+
+  /* Top bar + menu */
+  .topbar {
+    width: 100%;
+    max-width: 480px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 6px;
+  }
+
+  .menu-btn {
+    background: transparent;
+    border: 1px solid var(--line);
+    border-radius: 6px;
+    width: 38px;
+    height: 38px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 4px;
+    cursor: pointer;
+  }
+
+  .menu-btn span {
+    display: block;
+    width: 16px;
+    height: 2px;
+    background: var(--chalk);
+  }
+
+  .topbar-mark {
+    font-family: var(--mono);
+    font-size: 11px;
+    letter-spacing: 0.14em;
+    color: var(--chalk-dim);
+    text-transform: uppercase;
+  }
+
+  .menu-overlay {
+    position: fixed;
+    inset: 0;
+    background: rgba(10,35,24,0.92);
+    backdrop-filter: blur(3px);
+    z-index: 50;
+    display: none;
+    flex-direction: column;
+    padding: 20px;
+  }
+
+  .menu-overlay.open { display: flex; }
+
+  /* Standard auth modal */
+  .auth-backdrop {
+    position: fixed;
+    inset: 0;
+    background: rgba(0,0,0,0.6);
+    z-index: 60;
+    display: none;
+    align-items: center;
+    justify-content: center;
+    padding: 20px;
+  }
+
+  .auth-backdrop.open { display: flex; }
+
+  .auth-card {
+    background: #ffffff;
+    color: #1a1a1a;
+    width: 100%;
+    max-width: 380px;
+    border-radius: 16px;
+    padding: 32px 28px 28px;
+    position: relative;
+    box-shadow: 0 20px 60px rgba(0,0,0,0.5);
+    font-family: var(--body);
+  }
+
+  .auth-close {
+    position: absolute;
+    top: 16px;
+    right: 16px;
+    background: transparent;
+    border: none;
+    color: #888;
+    font-size: 16px;
+    cursor: pointer;
+    width: 28px;
+    height: 28px;
+  }
+
+  .auth-title {
+    font-family: var(--body);
+    font-weight: 700;
+    font-size: 19px;
+    color: #1a1a1a;
+    text-align: center;
+    margin-bottom: 6px;
+  }
+
+  .auth-subtitle {
+    font-size: 13px;
+    color: #666;
+    text-align: center;
+    margin-bottom: 22px;
+  }
+
+  .auth-google-btn {
+    width: 100%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+    background: #ffffff;
+    border: 1px solid #dadce0;
+    border-radius: 8px;
+    padding: 11px;
+    font-family: Roboto, Arial, sans-serif;
+    font-size: 14px;
+    font-weight: 500;
+    color: #3c4043;
+    cursor: pointer;
+    transition: background 0.15s ease, box-shadow 0.15s ease;
+  }
+
+  .auth-google-btn:hover {
+    background: #f8f9fa;
+    box-shadow: 0 1px 3px rgba(0,0,0,0.15);
+  }
+
+  .auth-divider {
+    display: flex;
+    align-items: center;
+    text-align: center;
+    color: #999;
+    font-size: 12px;
+    margin: 18px 0;
+  }
+
+  .auth-divider::before,
+  .auth-divider::after {
+    content: "";
+    flex: 1;
+    border-bottom: 1px solid #e0e0e0;
+  }
+
+  .auth-divider span { padding: 0 12px; }
+
+  .auth-label {
+    display: block;
+    font-size: 12.5px;
+    font-weight: 600;
+    color: #333;
+    margin-bottom: 6px;
+  }
+
+  .auth-input {
+    width: 100%;
+    padding: 11px 12px;
+    border-radius: 8px;
+    border: 1px solid #dadce0;
+    font-family: inherit;
+    font-size: 14px;
+    color: #1a1a1a;
+    margin-bottom: 14px;
+    background: #fff;
+  }
+
+  .auth-input:focus {
+    outline: none;
+    border-color: #4285F4;
+    box-shadow: 0 0 0 3px rgba(66,133,244,0.15);
+  }
+
+  .auth-submit-btn {
+    width: 100%;
+    background: #1a1a1a;
+    color: #fff;
+    border: none;
+    border-radius: 8px;
+    padding: 12px;
+    font-family: inherit;
+    font-weight: 600;
+    font-size: 14px;
+    cursor: pointer;
+    transition: background 0.15s ease;
+  }
+
+  .auth-submit-btn:hover { background: #333; }
+
+  .auth-status {
+    font-size: 12px;
+    color: #666;
+    text-align: center;
+    margin-top: 10px;
+    min-height: 14px;
+  }
+
+  .auth-skip-link {
+    display: block;
+    width: 100%;
+    text-align: center;
+    background: none;
+    border: none;
+    color: #888;
+    font-size: 13px;
+    text-decoration: underline;
+    cursor: pointer;
+    margin-top: 18px;
+    padding: 4px;
+  }
+
+  .menu-header {
+    display: flex;
+    justify-content: flex-end;
+  }
+
+  .close-btn {
+    background: transparent;
+    border: 1px solid var(--line);
+    border-radius: 6px;
+    width: 38px;
+    height: 38px;
+    color: var(--chalk);
+    font-size: 18px;
+    cursor: pointer;
+  }
+
+  .menu-list {
+    margin-top: 30px;
+    max-width: 480px;
+    width: 100%;
+    align-self: center;
+  }
+
+  .menu-item {
+    display: block;
+    width: 100%;
+    text-align: left;
+    background: transparent;
+    border: none;
+    border-bottom: 1px solid var(--line);
+    color: var(--chalk);
+    font-family: var(--display);
+    font-size: 20px;
+    text-transform: uppercase;
+    padding: 16px 4px;
+    cursor: pointer;
+  }
+
+  .menu-footer {
+    max-width: 480px;
+    width: 100%;
+    align-self: center;
+    margin-top: auto;
+    padding-top: 20px;
+  }
+
+  .menu-footer-label {
+    font-family: var(--mono);
+    font-size: 10px;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--chalk-dim);
+    margin-bottom: 10px;
+  }
+
+  .menu-sublink {
+    display: block;
+    width: 100%;
+    text-align: left;
+    background: transparent;
+    border: none;
+    color: var(--chalk-dim);
+    font-family: var(--body);
+    font-size: 13px;
+    padding: 9px 2px;
+    cursor: pointer;
+    border-top: 1px solid var(--line);
+  }
+
+  .menu-sublink:hover { color: var(--gold); }
+
+  /* Legal pages */
+  .legal-page {
+    display: none;
+    width: 100%;
+    max-width: 480px;
+  }
+
+  .legal-page.open { display: block; }
+
+  .legal-page .back-btn {
+    background: transparent;
+    border: 1px solid var(--line);
+    border-radius: 6px;
+    color: var(--chalk-dim);
+    font-family: var(--mono);
+    font-size: 11px;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    padding: 8px 14px;
+    cursor: pointer;
+    margin-bottom: 18px;
+  }
+
+  .legal-page h2 {
+    font-family: var(--display);
+    font-size: 22px;
+    text-transform: uppercase;
+    margin-bottom: 14px;
+  }
+
+  .legal-page p, .legal-page li {
+    font-size: 13px;
+    line-height: 1.7;
+    color: var(--chalk-dim);
+    margin-bottom: 12px;
+  }
+
+  .legal-page ul { padding-left: 18px; }
+
+  .stats-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+    margin-top: 16px;
+  }
+
+  .stat-box {
+    background: var(--pitch);
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    padding: 18px 12px;
+    text-align: center;
+  }
+
+  .stat-box-num {
+    font-family: var(--mono);
+    font-size: 26px;
+    font-weight: 600;
+    color: var(--gold);
+  }
+
+  .stat-box-lbl {
+    font-family: var(--mono);
+    font-size: 10px;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--chalk-dim);
+    margin-top: 4px;
+  }
+
+  .best-game-box {
+    background: linear-gradient(135deg, rgba(214,255,61,0.14), rgba(46,230,255,0.08));
+    border: 2px solid var(--gold);
+    border-radius: 16px;
+    padding: 20px;
+    text-align: center;
+    margin-top: 14px;
+    box-shadow: 0 0 30px rgba(214,255,61,0.15);
+  }
+
+  .best-game-label {
+    font-family: var(--mono);
+    font-size: 10px;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: var(--chalk-dim);
+    margin-bottom: 8px;
+  }
+
+  .best-game-name {
+    font-family: var(--display);
+    font-size: 22px;
+    text-transform: uppercase;
+    color: var(--gold);
+  }
+
+  .best-game-streak {
+    font-family: var(--mono);
+    font-size: 13px;
+    color: var(--chalk-dim);
+    margin-top: 4px;
+  }
+
+  .mode-stats-block {
+    margin-top: 22px;
+  }
+
+  .mode-stats-title {
+    font-family: var(--display);
+    font-size: 15px;
+    text-transform: uppercase;
+    color: var(--chalk);
+    border-bottom: 2px solid var(--line);
+    padding-bottom: 8px;
+  }
+
+  /* Milestone toast */
+  .milestone-toast {
+    position: fixed;
+    top: 18px;
+    left: 50%;
+    transform: translateX(-50%) translateY(-20px);
+    background: var(--gold);
+    color: var(--pitch-dark);
+    font-family: var(--display);
+    font-size: 14px;
+    text-transform: uppercase;
+    letter-spacing: 0.03em;
+    padding: 12px 22px;
+    border-radius: 999px;
+    box-shadow: 0 8px 24px rgba(0,0,0,0.35);
+    opacity: 0;
+    pointer-events: none;
+    z-index: 60;
+    transition: opacity 0.25s ease, transform 0.25s ease;
+    white-space: nowrap;
+  }
+
+  .milestone-toast.show {
+    opacity: 1;
+    transform: translateX(-50%) translateY(0);
+  }
+
+  .start-screen {
+    text-align: center;
+  }
+
+  .mode-picker {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+  }
+
+  .mode-card {
+    background: var(--pitch);
+    border: 2px solid var(--line);
+    border-radius: 20px;
+    padding: 30px 20px;
+    text-align: center;
+    cursor: pointer;
+    color: inherit;
+    font-family: inherit;
+    transition: transform 0.12s ease, border-color 0.15s ease, box-shadow 0.15s ease;
+  }
+
+  .mode-card:active { transform: scale(0.97); }
+
+  .mode-card:nth-child(1):hover {
+    border-color: var(--gold);
+    box-shadow: 0 0 30px rgba(214,255,61,0.2);
+  }
+
+  .mode-card:nth-child(2):hover {
+    border-color: var(--cyan);
+    box-shadow: 0 0 30px rgba(46,230,255,0.2);
+  }
+
+  .mode-card:nth-child(3):hover {
+    border-color: var(--red);
+    box-shadow: 0 0 30px rgba(255,46,126,0.2);
+  }
+
+  .mode-card-icon { font-size: 34px; margin-bottom: 10px; }
+
+  .mode-card-title {
+    font-family: var(--display);
+    font-size: 20px;
+    text-transform: uppercase;
+    margin-bottom: 8px;
+  }
+
+  .mode-card:nth-child(1) .mode-card-title { color: var(--gold); }
+  .mode-card:nth-child(2) .mode-card-title { color: var(--cyan); }
+  .mode-card:nth-child(3) .mode-card-title { color: var(--red); }
+
+  .mode-card-desc {
+    font-size: 12.5px;
+    color: var(--chalk-dim);
+    line-height: 1.5;
+    max-width: 260px;
+    margin: 0 auto;
+  }
+
+  .mode-full-desc {
+    font-size: 12.5px;
+    color: var(--chalk-dim);
+    line-height: 1.6;
+    text-align: center;
+    max-width: 340px;
+    margin: -6px auto 4px;
+    padding: 0 8px;
+  }
+
+  .start-text {
+    font-size: 13px;
+    color: var(--chalk-dim);
+    line-height: 1.6;
+    margin-bottom: 20px;
+    max-width: 320px;
+    margin-left: auto;
+    margin-right: auto;
+  }
+
+  .play-btn {
+    font-size: 15px;
+    padding: 14px 32px;
+    display: block;
+    width: 100%;
+    max-width: 260px;
+    margin-left: auto;
+    margin-right: auto;
+  }
+
+  /* Mode tabs */
+  .mode-tabs {
+    display: flex;
+    gap: 8px;
+    margin-bottom: 16px;
+  }
+
+  .mode-tab {
+    flex: 1;
+    background: var(--pitch);
+    border: 2px solid var(--line);
+    border-radius: 999px;
+    color: var(--chalk-dim);
+    font-family: var(--body);
+    font-weight: 700;
+    font-size: 12px;
+    text-transform: uppercase;
+    letter-spacing: 0.03em;
+    padding: 10px 8px;
+    cursor: pointer;
+  }
+
+  .mode-tab.active {
+    background: var(--gold);
+    border-color: var(--gold);
+    color: var(--pitch-dark);
+  }
+
+  /* Odd One Out */
+  .ooo-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 2px;
+    background: var(--line);
+  }
+
+  .ooo-card {
+    background: var(--pitch);
+    border: none;
+    padding: 22px 12px;
+    text-align: center;
+    cursor: pointer;
+    transition: background 0.15s ease;
+    color: inherit;
+    font-family: inherit;
+    position: relative;
+  }
+
+  .ooo-card:hover:not(:disabled) { background: rgba(214,255,61,0.10); }
+  .ooo-card:disabled { cursor: default; }
+
+  .ooo-card.correct-pick {
+    background: rgba(214,255,61,0.18);
+    box-shadow: inset 0 0 0 2px var(--gold);
+    animation: correctPulseCard 0.55s ease;
+  }
+
+  .ooo-card.wrong-pick {
+    background: rgba(255,46,126,0.16);
+    box-shadow: inset 0 0 0 2px var(--red);
+    animation: wrongShake 0.4s ease;
+  }
+
+  @keyframes correctPulseCard {
+    0% { transform: scale(1); box-shadow: inset 0 0 0 2px var(--gold), 0 0 0 rgba(214,255,61,0); }
+    45% { transform: scale(1.05); box-shadow: inset 0 0 0 2px var(--gold), 0 0 28px rgba(214,255,61,0.5); }
+    100% { transform: scale(1); box-shadow: inset 0 0 0 2px var(--gold), 0 0 14px rgba(214,255,61,0.28); }
+  }
+
+  .ooo-card.picked {
+    background: rgba(46,230,255,0.12);
+    box-shadow: inset 0 0 0 2px var(--cyan);
+  }
+
+  .rank-badge {
+    position: absolute;
+    top: 8px;
+    left: 8px;
+    width: 22px;
+    height: 22px;
+    border-radius: 50%;
+    background: var(--cyan);
+    color: var(--pitch-dark);
+    font-family: var(--display);
+    font-size: 11px;
+    display: none;
+    align-items: center;
+    justify-content: center;
+  }
+
+  .rank-badge.show { display: flex; }
+
+  .ooo-name {
+    font-family: var(--display);
+    font-size: 15px;
+    text-transform: uppercase;
+    margin-bottom: 6px;
+  }
+
+  .ooo-meta {
+    font-family: var(--mono);
+    font-size: 10.5px;
+    color: var(--chalk-dim);
+    text-transform: uppercase;
+    letter-spacing: 0.03em;
+  }
+
+  .reveal-only {
+    font-family: var(--display);
+    font-size: 13px;
+    text-transform: uppercase;
+    color: var(--gold);
+    margin-top: 8px;
+    min-height: 16px;
+  }
+
+  .reveal-only.pre-revealed {
+    color: var(--chalk);
+    background: rgba(236,233,221,0.08);
+    border-radius: 4px;
+    padding: 3px 8px;
+  }
+
+  .instruction {
+    text-align: center;
+    font-size: 12.5px;
+    color: var(--chalk-dim);
+    padding: 10px 16px 0;
+    line-height: 1.5;
+  }
+
+  .panel-role {
+    font-family: var(--mono);
+    font-size: 9.5px;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--chalk-dim);
+    margin-bottom: 6px;
+  }
+
+  .panel-role.guess-role { color: var(--gold); }
+</style>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+</head>
+<body>
+
+<div class="milestone-toast" id="milestoneToast"></div>
+
+<div class="topbar">
+  <button class="menu-btn" id="menuBtn" aria-label="Open menu"><span></span><span></span><span></span></button>
+  <div class="topbar-mark">StatDuel</div>
+  <button class="menu-btn" id="homeBtn" aria-label="Go home" style="display:none;">🏠</button>
+</div>
+
+<div class="auth-backdrop" id="signInOverlay">
+  <div class="auth-card">
+    <button class="auth-close" id="closeSignInBtn" aria-label="Close">✕</button>
+
+    <h2 class="auth-title">Sign in to save your progress</h2>
+    <p class="auth-subtitle">Keep your streaks synced across devices.</p>
+
+    <button class="auth-google-btn" id="btnSignInGoogle">
+      <svg width="18" height="18" viewBox="0 0 18 18" xmlns="http://www.w3.org/2000/svg">
+        <path fill="#4285F4" d="M17.64 9.2c0-.64-.06-1.25-.16-1.84H9v3.48h4.84a4.14 4.14 0 0 1-1.8 2.72v2.26h2.9c1.7-1.57 2.7-3.88 2.7-6.62z"/>
+        <path fill="#34A853" d="M9 18c2.43 0 4.47-.8 5.96-2.18l-2.9-2.26c-.8.54-1.84.86-3.06.86-2.35 0-4.34-1.59-5.05-3.72H.9v2.33A9 9 0 0 0 9 18z"/>
+        <path fill="#FBBC05" d="M3.95 10.7A5.4 5.4 0 0 1 3.68 9c0-.59.1-1.17.27-1.7V4.97H.9A9 9 0 0 0 0 9c0 1.45.35 2.83.9 4.03l3.05-2.33z"/>
+        <path fill="#EA4335" d="M9 3.58c1.32 0 2.5.45 3.44 1.35l2.58-2.58C13.46.89 11.43 0 9 0A9 9 0 0 0 .9 4.97L3.95 7.3C4.66 5.17 6.65 3.58 9 3.58z"/>
+      </svg>
+      <span>Continue with Google</span>
+    </button>
+
+    <div class="auth-divider"><span>or</span></div>
+
+    <label class="auth-label" for="emailInput">Email address</label>
+    <input type="email" id="emailInput" class="auth-input" placeholder="you@example.com" autocomplete="email">
+    <button class="auth-submit-btn" id="btnSendMagicLink">Continue with email</button>
+    <div id="emailStatusMsg" class="auth-status"></div>
+
+    <button class="auth-skip-link" id="btnSkipSignIn">Not now</button>
+  </div>
+</div>
+
+<div class="menu-overlay" id="menuOverlay">
+  <div class="menu-header">
+    <button class="close-btn" id="closeMenuBtn" aria-label="Close menu">✕</button>
+  </div>
+  <div class="menu-list">
+    <button class="menu-item" id="menuPlay">Play</button>
+    <button class="menu-item" id="menuStats">Your Stats</button>
+    <button class="menu-item" id="menuAccount">Sign In</button>
+  </div>
+  <div class="menu-footer">
+    <div class="menu-footer-label">Legal</div>
+    <button class="menu-sublink" id="menuPrivacy">Privacy Policy</button>
+    <button class="menu-sublink" id="menuTerms">Terms of Use</button>
+    <button class="menu-sublink" id="menuAbout">About &amp; Disclaimer</button>
+  </div>
+</div>
+
+<div class="wrap">
+  <header>
+    <div class="eyebrow">Sample Build: Placeholder Data</div>
+    <h1 id="gameTitle">Pick Your <span class="or-word">Game</span></h1>
+    <p class="subtitle" id="gameSubtitle">Two ways to test your football knowledge.</p>
+  </header>
+
+  <div class="mode-tabs" id="modeTabs" style="display:none;">
+    <button class="mode-tab active" id="tabHL">Stat Duel</button>
+    <button class="mode-tab" id="tabOOO">Odd One Out</button>
+    <button class="mode-tab" id="tabRank">Rank 'Em</button>
+  </div>
+
+  <div class="scoreboard">
+    <div class="score-tile">
+      <div class="num" id="streak">0</div>
+      <div class="lbl">Streak</div>
+    </div>
+    <div class="score-tile">
+      <div class="num" id="best">0</div>
+      <div class="lbl">Best</div>
+    </div>
+  </div>
+
+  <div class="start-screen" id="startScreen">
+    <div class="mode-picker">
+      <button class="mode-card" id="btnPlayHL">
+        <div class="mode-card-icon">⚔️</div>
+        <div class="mode-card-title">Stat Duel</div>
+        <div class="mode-card-desc">Two hidden players. Tap the one with more of the stat.</div>
+      </button>
+      <p class="mode-full-desc">Two players are hidden on each side. Every round shows a stat category, career goals, assists, appearances or cards, and you tap the side you think has the higher number. Sometimes one player's name is revealed early as a clue, but their actual number always stays hidden until you guess. Get it right to keep your streak alive.</p>
+
+      <button class="mode-card" id="btnPlayOOO">
+        <div class="mode-card-icon">🔍</div>
+        <div class="mode-card-title">Odd One Out</div>
+        <div class="mode-card-desc">Four players. Spot the one that doesn't belong.</div>
+      </button>
+      <p class="mode-full-desc">Four players appear on screen, and three of them share something in common, sometimes a similar career stat, sometimes a club they've all spent time at. Tap the one player who doesn't fit. Get it right and the connection is revealed, get it wrong and your streak resets.</p>
+
+      <button class="mode-card" id="btnPlayRank">
+        <div class="mode-card-icon">🔢</div>
+        <div class="mode-card-title">Rank 'Em</div>
+        <div class="mode-card-desc">Four players. Tap them in order, highest to lowest.</div>
+      </button>
+      <p class="mode-full-desc">Four players and one stat category. Tap them in order from highest to lowest, tap a pick again to undo it before you're finished. Get the full order exactly right to extend your streak, or see how many landed in the right spot.</p>
+    </div>
+  </div>
+
+  <div class="matchup" id="matchup" style="display:none;">
+    <div class="stat-banner" id="statBanner">Goals (career)</div>
+    <div class="instruction" id="instruction">Which player has more career goals? Tap a side.</div>
+    <div class="players">
+      <button class="player-panel" id="panelA">
+        <div class="mystery-mark">?</div>
+        <div class="p-value" id="aValue">???</div>
+        <div class="flap-stack">
+          <div class="flap" id="aField0">-</div>
+          <div class="flap" id="aField1">-</div>
+          <div class="flap" id="aField2">-</div>
+          <div class="flap" id="aField3">-</div>
+          <div class="flap" id="aField4">-</div>
+        </div>
+        <div class="p-name reveal-only" id="aName"></div>
+      </button>
+      <div class="vs-divider"><span>VS</span></div>
+      <button class="player-panel" id="panelB">
+        <div class="mystery-mark">?</div>
+        <div class="p-value" id="bValue">???</div>
+        <div class="flap-stack">
+          <div class="flap" id="bField0">-</div>
+          <div class="flap" id="bField1">-</div>
+          <div class="flap" id="bField2">-</div>
+          <div class="flap" id="bField3">-</div>
+          <div class="flap" id="bField4">-</div>
+        </div>
+        <div class="p-name reveal-only" id="bName"></div>
+      </button>
+    </div>
+    <div class="result" id="result">
+      <span class="result-tag" id="resultTag">Correct</span>
+      <div class="result-detail" id="resultDetail"></div>
+      <div class="result-actions" id="resultActionsPlay">
+        <button class="btn primary" id="btnNext">Next round</button>
+      </div>
+      <div class="result-actions" id="resultActionsEnd" style="display:none;">
+        <button class="btn" id="btnShare">Share result</button>
+        <button class="btn primary" id="btnRestart">Play again</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="matchup" id="oooMatchup" style="display:none;">
+    <div class="instruction" id="oooInstruction">Which player doesn't belong with the other three?</div>
+    <div class="ooo-grid" id="oooGrid">
+      <button class="ooo-card" id="oooCard0">
+        <div class="ooo-name" id="oooName0">-</div>
+        <div class="ooo-meta" id="oooMeta0">-</div>
+      </button>
+      <button class="ooo-card" id="oooCard1">
+        <div class="ooo-name" id="oooName1">-</div>
+        <div class="ooo-meta" id="oooMeta1">-</div>
+      </button>
+      <button class="ooo-card" id="oooCard2">
+        <div class="ooo-name" id="oooName2">-</div>
+        <div class="ooo-meta" id="oooMeta2">-</div>
+      </button>
+      <button class="ooo-card" id="oooCard3">
+        <div class="ooo-name" id="oooName3">-</div>
+        <div class="ooo-meta" id="oooMeta3">-</div>
+      </button>
+    </div>
+    <div class="result" id="oooResult">
+      <span class="result-tag" id="oooResultTag">Correct</span>
+      <div class="result-detail" id="oooResultDetail"></div>
+      <div class="result-actions" id="oooResultActionsPlay">
+        <button class="btn primary" id="oooBtnNext">Next round</button>
+      </div>
+      <div class="result-actions" id="oooResultActionsEnd" style="display:none;">
+        <button class="btn" id="oooBtnShare">Share result</button>
+        <button class="btn primary" id="oooBtnRestart">Play again</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="matchup" id="rankMatchup" style="display:none;">
+    <div class="stat-banner" id="rankStatBanner">Goals (career)</div>
+    <div class="instruction" id="rankInstruction">Tap the players in order, highest to lowest.</div>
+    <div class="ooo-grid" id="rankGrid">
+      <button class="ooo-card" id="rankCard0">
+        <div class="rank-badge" id="rankBadge0"></div>
+        <div class="ooo-name" id="rankName0">-</div>
+        <div class="ooo-meta" id="rankMeta0">-</div>
+      </button>
+      <button class="ooo-card" id="rankCard1">
+        <div class="rank-badge" id="rankBadge1"></div>
+        <div class="ooo-name" id="rankName1">-</div>
+        <div class="ooo-meta" id="rankMeta1">-</div>
+      </button>
+      <button class="ooo-card" id="rankCard2">
+        <div class="rank-badge" id="rankBadge2"></div>
+        <div class="ooo-name" id="rankName2">-</div>
+        <div class="ooo-meta" id="rankMeta2">-</div>
+      </button>
+      <button class="ooo-card" id="rankCard3">
+        <div class="rank-badge" id="rankBadge3"></div>
+        <div class="ooo-name" id="rankName3">-</div>
+        <div class="ooo-meta" id="rankMeta3">-</div>
+      </button>
+    </div>
+    <div class="result" id="rankResult">
+      <span class="result-tag" id="rankResultTag">Correct</span>
+      <div class="result-detail" id="rankResultDetail"></div>
+      <div class="result-actions" id="rankResultActionsPlay">
+        <button class="btn primary" id="rankBtnNext">Next round</button>
+      </div>
+      <div class="result-actions" id="rankResultActionsEnd" style="display:none;">
+        <button class="btn" id="rankBtnShare">Share result</button>
+        <button class="btn primary" id="rankBtnRestart">Play again</button>
+      </div>
+    </div>
+  </div>
+
+  <footer>
+    <div class="legal-note">Independent fan-made project. Not affiliated with or endorsed by the Premier League or any club. See the menu for Privacy Policy and Terms of Use.</div>
+  </footer>
+</div>
+
+<div class="legal-page" id="pagePrivacy">
+  <button class="back-btn" data-back>← Back</button>
+  <h2>Privacy Policy</h2>
+  <p>This site keeps things simple: there are no accounts, no logins, and no personal data collected to play the game. Your streak and best score are stored only in your own browser (local storage) and are never sent to us or anyone else.</p>
+  <p>If analytics or advertising are added in future, this policy will be updated to explain exactly what's collected (for example, general visit data like browser type or approximate location) and why. Visitors from the EU/UK will be shown a cookie consent option before any tracking loads.</p>
+  <p>We do not sell or share any data with third parties beyond what's needed to run ads or analytics, if and when they're added.</p>
+</div>
+
+<div class="legal-page" id="pageTerms">
+  <button class="back-btn" data-back>← Back</button>
+  <h2>Terms of Use</h2>
+  <p>This site is provided for entertainment and informational purposes only. Player statistics are sourced independently and, while we aim for accuracy, are not guaranteed to be complete, current, or error-free.</p>
+  <ul>
+    <li>Nothing on this site constitutes betting, wagering, gambling, or financial advice of any kind.</li>
+    <li>The game and its results (streaks, scores) have no monetary value.</li>
+    <li>By using this site you agree not to misuse it, attempt to disrupt its operation, or scrape its data for commercial resale.</li>
+  </ul>
+  <p>These terms may be updated from time to time as the site develops.</p>
+</div>
+
+<div class="legal-page" id="pageAbout">
+  <button class="back-btn" data-back>← Back</button>
+  <h2>About &amp; Disclaimer</h2>
+  <p>This is an independent, fan-made project built for football fans who enjoy testing their knowledge of player stats. It is not affiliated with, endorsed by, or connected to the Premier League, its clubs, or any official competition in any way.</p>
+  <p>No club crests, league branding, or player photography are used anywhere on this site. Only publicly available statistics, presented in our own format, are used.</p>
+  <p>Stats are updated periodically and may not always reflect the very latest match results. Data may not be precisely accurate, so treat it as a fun challenge, not an official record.</p>
+</div>
+
+<div class="legal-page" id="pageStats">
+  <button class="back-btn" data-back>← Back</button>
+  <h2>Your Stats</h2>
+
+  <div class="best-game-box" id="bestGameBox">
+    <div class="best-game-label">Your Best Game</div>
+    <div class="best-game-name" id="bestGameName">-</div>
+    <div class="best-game-streak" id="bestGameStreak">0 streak</div>
+  </div>
+
+  <div class="mode-stats-block">
+    <div class="mode-stats-title" id="statsTitleHL">Stat Duel</div>
+    <div class="stats-grid">
+      <div class="stat-box"><div class="stat-box-num" id="hlStatBest">0</div><div class="stat-box-lbl">Best Streak</div></div>
+      <div class="stat-box"><div class="stat-box-num" id="hlStatPlayed">0</div><div class="stat-box-lbl">Rounds Played</div></div>
+      <div class="stat-box"><div class="stat-box-num" id="hlStatCorrect">0</div><div class="stat-box-lbl">Correct</div></div>
+      <div class="stat-box"><div class="stat-box-num" id="hlStatAccuracy">0%</div><div class="stat-box-lbl">Accuracy</div></div>
+    </div>
+  </div>
+
+  <div class="mode-stats-block">
+    <div class="mode-stats-title" id="statsTitleOOO">Odd One Out</div>
+    <div class="stats-grid">
+      <div class="stat-box"><div class="stat-box-num" id="oooStatBest">0</div><div class="stat-box-lbl">Best Streak</div></div>
+      <div class="stat-box"><div class="stat-box-num" id="oooStatPlayed">0</div><div class="stat-box-lbl">Rounds Played</div></div>
+      <div class="stat-box"><div class="stat-box-num" id="oooStatCorrect">0</div><div class="stat-box-lbl">Correct</div></div>
+      <div class="stat-box"><div class="stat-box-num" id="oooStatAccuracy">0%</div><div class="stat-box-lbl">Accuracy</div></div>
+    </div>
+  </div>
+
+  <div class="mode-stats-block">
+    <div class="mode-stats-title" id="statsTitleRank">Rank 'Em</div>
+    <div class="stats-grid">
+      <div class="stat-box"><div class="stat-box-num" id="rankStatBest">0</div><div class="stat-box-lbl">Best Streak</div></div>
+      <div class="stat-box"><div class="stat-box-num" id="rankStatPlayed">0</div><div class="stat-box-lbl">Rounds Played</div></div>
+      <div class="stat-box"><div class="stat-box-num" id="rankStatCorrect">0</div><div class="stat-box-lbl">Correct</div></div>
+      <div class="stat-box"><div class="stat-box-num" id="rankStatAccuracy">0%</div><div class="stat-box-lbl">Accuracy</div></div>
+    </div>
+  </div>
+
+  <p style="margin-top:20px;">Stats are stored only in this browser. No account needed, nothing sent anywhere.</p>
+</div>
+
+<script>
+// ---- Placeholder dataset (replace with your real ~200 player file) ----
+const PLAYERS = [
+  { name: "Declan Rice", position: "MID", club: "Arsenal FC", nationality: "England", former_clubs: [], goals_scored: 42, assists: 49, appearances_starts: 502, yellow_cards: 36, red_cards: 1 },
+  { name: "William Saliba", position: "DEF", club: "Arsenal FC", nationality: "France", former_clubs: [], goals_scored: 9, assists: 3, appearances_starts: 331, yellow_cards: 38, red_cards: 1 },
+  { name: "Ollie Watkins", position: "FWD", club: "Aston Villa FC", nationality: "England", former_clubs: [], goals_scored: 197, assists: 71, appearances_starts: 533, yellow_cards: 28, red_cards: 1 },
+  { name: "Bruno Fernandes", position: "MID", club: "Manchester United FC", nationality: "Portugal", former_clubs: [], goals_scored: 200, assists: 180, appearances_starts: 673, yellow_cards: 85, red_cards: 3 },
+  { name: "Alexander Isak", position: "FWD", club: "Liverpool FC", nationality: "Sweden", former_clubs: [], goals_scored: 154, assists: 34, appearances_starts: 386, yellow_cards: 20, red_cards: 1 },
+  { name: "Phil Foden", position: "MID", club: "Manchester City FC", nationality: "England", former_clubs: [], goals_scored: 135, assists: 91, appearances_starts: 452, yellow_cards: 58, red_cards: 0 },
+  { name: "Josko Gvardiol", position: "DEF", club: "Manchester City FC", nationality: "Croatia", former_clubs: [], goals_scored: 27, assists: 12, appearances_starts: 319, yellow_cards: 22, red_cards: 1 },
+  { name: "Mason Mount", position: "MID", club: "Manchester United FC", nationality: "England", former_clubs: ["Chelsea", "Vitesse Arnhem", "Derby County"], goals_scored: 34, assists: 26, appearances_starts: 190, yellow_cards: 22, red_cards: 0 },
+  { name: "Djordje Petrovic", position: "GKP", club: "AFC Bournemouth", nationality: "Serbia", former_clubs: ["Cukaricki", "New England Revolution", "Chelsea"], goals_scored: 1, assists: 1, appearances_starts: 236, yellow_cards: 5, red_cards: 0 },
+  { name: "Lamine Yamal", position: "MID", club: "FC Barcelona", nationality: "Spain", former_clubs: [], goals_scored: 43, assists: 35, appearances_starts: 168, yellow_cards: 14, red_cards: 0 },
+  { name: "Lionel Messi", position: "FWD", club: "Inter Miami CF", nationality: "Argentina", former_clubs: ["FC Barcelona", "Paris Saint-Germain"], goals_scored: 889, assists: 395, appearances_starts: 1120, yellow_cards: 107, red_cards: 3 },
+  { name: "Cristiano Ronaldo", position: "FWD", club: "Al-Nassr FC", nationality: "Portugal", former_clubs: ["Sporting CP", "Manchester United", "Real Madrid CF", "Juventus"], goals_scored: 965, assists: 274, appearances_starts: 1310, yellow_cards: 122, red_cards: 11 },
+  { name: "Kylian Mbappe", position: "FWD", club: "Real Madrid CF", nationality: "France", former_clubs: ["AS Monaco", "Paris Saint-Germain"], goals_scored: 409, assists: 196, appearances_starts: 508, yellow_cards: 54, red_cards: 2 },
+  { name: "Erling Haaland", position: "FWD", club: "Manchester City FC", nationality: "Norway", former_clubs: ["Bryne", "Molde", "Red Bull Salzburg", "Borussia Dortmund"], goals_scored: 331, assists: 64, appearances_starts: 403, yellow_cards: 32, red_cards: 0 },
+  { name: "Vinicius Junior", position: "FWD", club: "Real Madrid CF", nationality: "Brazil", former_clubs: ["Flamengo"], goals_scored: 122, assists: 87, appearances_starts: 361, yellow_cards: 45, red_cards: 2 },
+  { name: "Ousmane Dembele", position: "FWD", club: "Paris Saint-Germain", nationality: "France", former_clubs: ["Rennes", "Borussia Dortmund", "FC Barcelona"], goals_scored: 126, assists: 132, appearances_starts: 471, yellow_cards: 48, red_cards: 1 },
+  { name: "Desire Doue", position: "MID", club: "Paris Saint-Germain", nationality: "France", former_clubs: ["Rennes"], goals_scored: 31, assists: 18, appearances_starts: 148, yellow_cards: 15, red_cards: 0 },
+  { name: "Virgil van Dijk", position: "DEF", club: "Liverpool FC", nationality: "Netherlands", former_clubs: ["Groningen", "Celtic", "Southampton"], goals_scored: 78, assists: 22, appearances_starts: 633, yellow_cards: 72, red_cards: 5 },
+  { name: "Cole Palmer", position: "MID", club: "Chelsea FC", nationality: "England", former_clubs: ["Manchester City FC"], goals_scored: 85, assists: 65, appearances_starts: 238, yellow_cards: 24, red_cards: 0 },
+  { name: "Karim Benzema", position: "FWD", club: "Al-Hilal", nationality: "France", former_clubs: ["Lyon", "Real Madrid CF"], goals_scored: 421, assists: 171, appearances_starts: 750, yellow_cards: 46, red_cards: 0 },
+  { name: "Luka Modric", position: "MID", club: "AC Milan", nationality: "Croatia", former_clubs: ["Dinamo Zagreb", "Zrinjski Mostar", "Inter Zapresic", "Tottenham Hotspur", "Real Madrid CF"], goals_scored: 77, assists: 122, appearances_starts: 860, yellow_cards: 95, red_cards: 1 },
+  { name: "Antoine Griezmann", position: "FWD", club: "Orlando City SC", nationality: "France", former_clubs: ["Real Sociedad", "Atletico Madrid", "FC Barcelona"], goals_scored: 205, assists: 93, appearances_starts: 564, yellow_cards: 69, red_cards: 1 },
+  { name: "Luis Suarez", position: "FWD", club: "Inter Miami CF", nationality: "Uruguay", former_clubs: ["Nacional", "Groningen", "Ajax", "Liverpool FC", "FC Barcelona", "Atletico Madrid", "Gremio"], goals_scored: 455, assists: 189, appearances_starts: 761, yellow_cards: 150, red_cards: 1 },
+  { name: "Neymar Jr", position: "FWD", club: "Santos FC", nationality: "Brazil", former_clubs: ["Santos FC", "FC Barcelona", "Paris Saint-Germain", "Al-Hilal"], goals_scored: 445, assists: 256, appearances_starts: 760, yellow_cards: 119, red_cards: 6 },
+  { name: "Mohamed Salah", position: "FWD", club: "Liverpool FC", nationality: "Egypt", former_clubs: [], goals_scored: 394, assists: 172, appearances_starts: 834, yellow_cards: 30, red_cards: 0 },
+  { name: "Jude Bellingham", position: "MID", club: "Real Madrid CF", nationality: "England", former_clubs: ["Birmingham City", "Borussia Dortmund"], goals_scored: 74, assists: 61, appearances_starts: 321, yellow_cards: 52, red_cards: 1 },
+  { name: "Harry Kane", position: "FWD", club: "Bayern Munich", nationality: "England", former_clubs: ["Tottenham Hotspur"], goals_scored: 489, assists: 115, appearances_starts: 765, yellow_cards: 48, red_cards: 1 },
+  { name: "Robert Lewandowski", position: "FWD", club: "FC Barcelona", nationality: "Poland", former_clubs: ["Znicz Pruszkow", "Lech Poznan", "Borussia Dortmund", "Bayern Munich"], goals_scored: 720, assists: 180, appearances_starts: 970, yellow_cards: 76, red_cards: 2 },
+  { name: "Kevin De Bruyne", position: "MID", club: "Napoli", nationality: "Belgium", former_clubs: ["Genk", "Chelsea", "Werder Bremen", "VfL Wolfsburg"], goals_scored: 168, assists: 282, appearances_starts: 690, yellow_cards: 76, red_cards: 3 },
+  { name: "Rodri", position: "MID", club: "Manchester City FC", nationality: "Spain", former_clubs: ["Villarreal", "Atletico Madrid"], goals_scored: 65, assists: 57, appearances_starts: 485, yellow_cards: 87, red_cards: 3 },
+  { name: "Jamal Musiala", position: "MID", club: "Bayern Munich", nationality: "Germany", former_clubs: ["Chelsea"], goals_scored: 82, assists: 61, appearances_starts: 296, yellow_cards: 28, red_cards: 0 },
+  { name: "Florian Wirtz", position: "MID", club: "Liverpool FC", nationality: "Germany", former_clubs: ["Koln", "Bayer Leverkusen"], goals_scored: 92, assists: 79, appearances_starts: 292, yellow_cards: 23, red_cards: 0 },
+  { name: "Bukayo Saka", position: "FWD", club: "Arsenal FC", nationality: "England", former_clubs: [], goals_scored: 82, assists: 73, appearances_starts: 326, yellow_cards: 30, red_cards: 0 },
+  { name: "Pedri", position: "MID", club: "FC Barcelona", nationality: "Spain", former_clubs: ["Las Palmas"], goals_scored: 35, assists: 43, appearances_starts: 332, yellow_cards: 35, red_cards: 1 },
+  { name: "Nico Williams", position: "FWD", club: "Athletic Bilbao", nationality: "Spain", former_clubs: [], goals_scored: 38, assists: 33, appearances_starts: 205, yellow_cards: 18, red_cards: 0 },
+  { name: "Martin Odegaard", position: "MID", club: "Arsenal FC", nationality: "Norway", former_clubs: ["Stromsgodset", "Real Madrid CF", "Heerenveen", "Vitesse", "Real Sociedad"], goals_scored: 78, assists: 85, appearances_starts: 509, yellow_cards: 40, red_cards: 1 },
+  { name: "Gabriel Martinelli", position: "FWD", club: "Arsenal FC", nationality: "Brazil", former_clubs: ["Ituano"], goals_scored: 72, assists: 39, appearances_starts: 328, yellow_cards: 28, red_cards: 0 },
+  { name: "Alexis Mac Allister", position: "MID", club: "Liverpool FC", nationality: "Argentina", former_clubs: ["Argentinos Juniors", "Boca Juniors", "Brighton & Hove Albion"], goals_scored: 58, assists: 45, appearances_starts: 386, yellow_cards: 26, red_cards: 1 },
+  { name: "Trent Alexander-Arnold", position: "DEF", club: "Real Madrid CF", nationality: "England", former_clubs: ["Liverpool FC"], goals_scored: 28, assists: 101, appearances_starts: 431, yellow_cards: 30, red_cards: 0 },
+  { name: "Federico Valverde", position: "MID", club: "Real Madrid CF", nationality: "Uruguay", former_clubs: ["Penarol", "Real Madrid B", "Deportivo La Coruna"], goals_scored: 47, assists: 44, appearances_starts: 484, yellow_cards: 35, red_cards: 2 },
+  { name: "Eduardo Camavinga", position: "MID", club: "Real Madrid CF", nationality: "France", former_clubs: ["Rennes"], goals_scored: 9, assists: 15, appearances_starts: 329, yellow_cards: 40, red_cards: 2 },
+  { name: "Achraf Hakimi", position: "DEF", club: "Paris Saint-Germain", nationality: "Morocco", former_clubs: ["Real Madrid CF", "Borussia Dortmund", "Inter Milan"], goals_scored: 62, assists: 79, appearances_starts: 450, yellow_cards: 55, red_cards: 3 },
+  { name: "Vitinha", position: "MID", club: "Paris Saint-Germain", nationality: "Portugal", former_clubs: ["Porto", "Wolverhampton Wanderers"], goals_scored: 43, assists: 36, appearances_starts: 367, yellow_cards: 45, red_cards: 1 },
+  { name: "Khvicha Kvaratskhelia", position: "FWD", club: "Paris Saint-Germain", nationality: "Georgia", former_clubs: ["Dinamo Tbilisi", "Rustavi", "Lokomotiv Moscow", "Rubin Kazan", "Dinamo Batumi", "Napoli"], goals_scored: 97, assists: 56, appearances_starts: 339, yellow_cards: 25, red_cards: 1 },
+  { name: "Joao Neves", position: "MID", club: "Paris Saint-Germain", nationality: "Portugal", former_clubs: ["Benfica"], goals_scored: 23, assists: 17, appearances_starts: 204, yellow_cards: 25, red_cards: 1 },
+  { name: "Rafael Leao", position: "FWD", club: "AC Milan", nationality: "Portugal", former_clubs: ["Sporting CP", "Lille"], goals_scored: 108, assists: 67, appearances_starts: 397, yellow_cards: 35, red_cards: 1 },
+  { name: "Christian Pulisic", position: "FWD", club: "AC Milan", nationality: "USA", former_clubs: ["Borussia Dortmund", "Chelsea"], goals_scored: 112, assists: 73, appearances_starts: 464, yellow_cards: 30, red_cards: 1 },
+  { name: "Moises Caicedo", position: "MID", club: "Chelsea FC", nationality: "Ecuador", former_clubs: ["Independiente del Valle", "Brighton & Hove Albion", "Beerschot"], goals_scored: 21, assists: 18, appearances_starts: 284, yellow_cards: 35, red_cards: 1 },
+  { name: "Enzo Fernandez", position: "MID", club: "Chelsea FC", nationality: "Argentina", former_clubs: ["River Plate", "Defensa y Justicia", "Benfica"], goals_scored: 51, assists: 50, appearances_starts: 304, yellow_cards: 45, red_cards: 1 },
+  { name: "Nicolas Jackson", position: "FWD", club: "FC Bayern Munich", nationality: "Senegal", former_clubs: ["Villarreal", "Chelsea FC"], goals_scored: 75, assists: 25, appearances_starts: 220, yellow_cards: 30, red_cards: 2 },
+  { name: "Savinho", position: "FWD", club: "Manchester City FC", nationality: "Brazil", former_clubs: ["Atletico Mineiro", "Troyes", "PSV Eindhoven", "Girona"], goals_scored: 30, assists: 40, appearances_starts: 180, yellow_cards: 20, red_cards: 0 },
+  { name: "Xavi Simons", position: "MID", club: "Tottenham Hotspur", nationality: "Netherlands", former_clubs: ["FC Barcelona", "Paris Saint-Germain", "PSV Eindhoven", "RB Leipzig"], goals_scored: 62, assists: 50, appearances_starts: 214, yellow_cards: 30, red_cards: 2 },
+  { name: "Victor Osimhen", position: "FWD", club: "Galatasaray", nationality: "Nigeria", former_clubs: ["VfL Wolfsburg", "Charleroi", "Lille", "Napoli"], goals_scored: 193, assists: 40, appearances_starts: 323, yellow_cards: 45, red_cards: 3 },
+  { name: "Lautaro Martinez", position: "FWD", club: "Inter Milan", nationality: "Argentina", former_clubs: ["Racing Club"], goals_scored: 225, assists: 49, appearances_starts: 482, yellow_cards: 55, red_cards: 3 },
+  { name: "Marcus Thuram", position: "FWD", club: "Inter Milan", nationality: "France", former_clubs: ["Sochaux", "Guingamp", "Borussia Monchengladbach"], goals_scored: 112, assists: 46, appearances_starts: 439, yellow_cards: 40, red_cards: 1 },
+  { name: "Nicolo Barella", position: "MID", club: "Inter Milan", nationality: "Italy", former_clubs: ["Cagliari", "Como"], goals_scored: 42, assists: 72, appearances_starts: 520, yellow_cards: 76, red_cards: 4 },
+  { name: "Dominik Szoboszlai", position: "MID", club: "Liverpool FC", nationality: "Hungary", former_clubs: ["Liefering", "Red Bull Salzburg", "RB Leipzig"], goals_scored: 99, assists: 82, appearances_starts: 411, yellow_cards: 45, red_cards: 2 },
+  { name: "Cody Gakpo", position: "FWD", club: "Liverpool FC", nationality: "Netherlands", former_clubs: ["PSV Eindhoven"], goals_scored: 148, assists: 85, appearances_starts: 420, yellow_cards: 25, red_cards: 0 },
+  { name: "Ryan Gravenberch", position: "MID", club: "Liverpool FC", nationality: "Netherlands", former_clubs: ["Ajax", "Bayern Munich"], goals_scored: 33, assists: 40, appearances_starts: 359, yellow_cards: 30, red_cards: 1 },
+  { name: "Kai Havertz", position: "FWD", club: "Arsenal FC", nationality: "Germany", former_clubs: ["Bayer Leverkusen", "Chelsea FC"], goals_scored: 134, assists: 65, appearances_starts: 448, yellow_cards: 35, red_cards: 1 },
+  { name: "Viktor Gyokeres", position: "FWD", club: "Arsenal FC", nationality: "Sweden", former_clubs: ["Brommapojkarna", "Brighton & Hove Albion", "St. Pauli", "Swansea City", "Coventry City", "Sporting CP"], goals_scored: 180, assists: 55, appearances_starts: 320, yellow_cards: 30, red_cards: 1 },
+  { name: "Bruno Guimaraes", position: "MID", club: "Newcastle United", nationality: "Brazil", former_clubs: ["Athletico Paranaense", "Lyon"], goals_scored: 43, assists: 52, appearances_starts: 390, yellow_cards: 40, red_cards: 2 },
+  { name: "Anthony Gordon", position: "FWD", club: "FC Barcelona", nationality: "England", former_clubs: ["Everton", "Preston North End", "Newcastle United"], goals_scored: 76, assists: 41, appearances_starts: 323, yellow_cards: 35, red_cards: 1 },
+  { name: "Michael Olise", position: "FWD", club: "FC Bayern Munich", nationality: "France", former_clubs: ["Reading", "Crystal Palace"], goals_scored: 79, assists: 101, appearances_starts: 331, yellow_cards: 30, red_cards: 0 },
+  { name: "Alessandro Bastoni", position: "DEF", club: "Inter Milan", nationality: "Italy", former_clubs: ["Atalanta", "Parma"], goals_scored: 13, assists: 30, appearances_starts: 371, yellow_cards: 35, red_cards: 1 },
+  { name: "Serhou Guirassy", position: "FWD", club: "Borussia Dortmund", nationality: "Guinea", former_clubs: ["Laval", "Lille", "Koln", "Amiens", "Rennes", "Stuttgart"], goals_scored: 176, assists: 25, appearances_starts: 401, yellow_cards: 40, red_cards: 1 },
+  { name: "Granit Xhaka", position: "MID", club: "Sunderland", nationality: "Switzerland", former_clubs: ["Basel", "Borussia Monchengladbach", "Arsenal FC", "Bayer Leverkusen"], goals_scored: 48, assists: 54, appearances_starts: 658, yellow_cards: 90, red_cards: 5 },
+  { name: "Federico Dimarco", position: "DEF", club: "Inter Milan", nationality: "Italy", former_clubs: ["Ascoli", "Empoli", "Sion", "Parma", "Hellas Verona"], goals_scored: 35, assists: 61, appearances_starts: 368, yellow_cards: 30, red_cards: 1 },
+  { name: "Frenkie de Jong", position: "MID", club: "FC Barcelona", nationality: "Netherlands", former_clubs: ["Willem II", "Ajax"], goals_scored: 36, assists: 45, appearances_starts: 498, yellow_cards: 55, red_cards: 3 },
+  { name: "Raphinha", position: "FWD", club: "FC Barcelona", nationality: "Brazil", former_clubs: ["Vitoria", "Sporting CP", "Rennes", "Leeds United"], goals_scored: 133, assists: 83, appearances_starts: 422, yellow_cards: 20, red_cards: 0 },
+  { name: "Joshua Kimmich", position: "MID", club: "FC Bayern Munich", nationality: "Germany", former_clubs: ["RB Leipzig"], goals_scored: 56, assists: 143, appearances_starts: 620, yellow_cards: 90, red_cards: 3 },
+  { name: "Marquinhos", position: "DEF", club: "Paris Saint-Germain", nationality: "Brazil", former_clubs: ["AS Roma"], goals_scored: 48, assists: 13, appearances_starts: 581, yellow_cards: 60, red_cards: 3 },
+];
+
+const STATS = [
+  { key: "goals_scored", label: "Goals (career)" },
+  { key: "assists", label: "Assists (career)" },
+  { key: "appearances_starts", label: "Appearances (career)" },
+  { key: "yellow_cards", label: "Yellow cards (career)" },
+];
+
+const GAME_NAMES = { hl: "Stat Duel", ooo: "Odd One Out", rank: "Rank 'Em" };
+const MODE_KEYS = ["hl", "ooo", "rank"];
+
+function loadModeStats(mode) {
+  const raw = localStorage.getItem("stats_" + mode);
+  if (raw) {
+    try { return JSON.parse(raw); } catch (e) { /* fall through to default */ }
+  }
+  return { best: 0, played: 0, correct: 0 };
+}
+
+const gameStats = {
+  hl: loadModeStats("hl"),
+  ooo: loadModeStats("ooo"),
+  rank: loadModeStats("rank"),
+};
+MODE_KEYS.forEach((m) => { gameStats[m].streak = 0; });
+
+function saveModeStats(mode) {
+  localStorage.setItem("stats_" + mode, JSON.stringify({
+    best: gameStats[mode].best,
+    played: gameStats[mode].played,
+    correct: gameStats[mode].correct,
+  }));
+}
+
+const milestonesHitThisRun = { hl: new Set(), ooo: new Set(), rank: new Set() };
+const MILESTONES = [5, 10, 15, 20, 25, 30];
+let playerA, playerB, statKey, statLabel;
+let revealedSide = null;
+let roundLocked = false;
+
+const els = {
+  streak: document.getElementById("streak"),
+  best: document.getElementById("best"),
+  statBanner: document.getElementById("statBanner"),
+  instruction: document.getElementById("instruction"),
+  panelA: document.getElementById("panelA"),
+  panelB: document.getElementById("panelB"),
+  aName: document.getElementById("aName"),
+  aValue: document.getElementById("aValue"),
+  aField0: document.getElementById("aField0"),
+  aField1: document.getElementById("aField1"),
+  aField2: document.getElementById("aField2"),
+  aField3: document.getElementById("aField3"),
+  aField4: document.getElementById("aField4"),
+  bName: document.getElementById("bName"),
+  bValue: document.getElementById("bValue"),
+  bField0: document.getElementById("bField0"),
+  bField1: document.getElementById("bField1"),
+  bField2: document.getElementById("bField2"),
+  bField3: document.getElementById("bField3"),
+  bField4: document.getElementById("bField4"),
+  result: document.getElementById("result"),
+  resultTag: document.getElementById("resultTag"),
+  resultDetail: document.getElementById("resultDetail"),
+  resultActionsPlay: document.getElementById("resultActionsPlay"),
+  resultActionsEnd: document.getElementById("resultActionsEnd"),
+  btnNext: document.getElementById("btnNext"),
+  btnShare: document.getElementById("btnShare"),
+  btnRestart: document.getElementById("btnRestart"),
+};
+
+function updateScoreboard() {
+  els.streak.textContent = gameStats[currentMode].streak;
+  els.best.textContent = gameStats[currentMode].best;
+}
+
+function pickPair() {
+  // difficulty window widens with streak: wider streak = closer values allowed = harder
+  const stat = STATS[Math.floor(Math.random() * STATS.length)];
+  statKey = stat.key;
+  statLabel = stat.label;
+  els.statBanner.textContent = statLabel;
+
+  const sorted = [...PLAYERS].sort((a, b) => a[statKey] - b[statKey]);
+  const maxGap = Math.max(2, 6 - Math.floor(gameStats.hl.streak / 2)); // shrinks as streak grows -> harder
+  let idxA = Math.floor(Math.random() * sorted.length);
+  const aValue = sorted[idxA][statKey];
+
+  let candidates = sorted
+    .map((p, i) => ({ p, i }))
+    .filter(({ i, p }) => i !== idxA && p[statKey] !== aValue && Math.abs(i - idxA) <= maxGap);
+  if (candidates.length === 0) {
+    // widen to any non-tied player if the narrow window has no valid options
+    candidates = sorted.map((p, i) => ({ p, i })).filter(({ i, p }) => i !== idxA && p[statKey] !== aValue);
+  }
+  if (candidates.length === 0) {
+    // Extremely unlikely fallback: every player ties on this stat. Pick a different stat category instead.
+    return pickPair();
+  }
+  const chosen = candidates[Math.floor(Math.random() * candidates.length)];
+
+  playerA = sorted[idxA];
+  playerB = chosen.p;
+}
+
+let hiddenFieldIndexA = 0;
+let hiddenFieldIndexB = 0;
+let mysteryFieldsA = [];
+let mysteryFieldsB = [];
+
+function buildMysteryFields(player) {
+  // Both sides are fully hidden now, so both must protect the round's stat category
+  // in case it overlaps with one of the extra fields (appearances/cards).
+  const fields = [
+    { label: "Position", value: player.position, tiedToStat: null },
+    { label: "Club", value: player.club, tiedToStat: null },
+    { label: "Nationality", value: player.nationality, tiedToStat: null },
+    { label: "Appearances", value: player.appearances_starts, tiedToStat: "appearances_starts" },
+    { label: "Cards", value: player.yellow_cards + player.red_cards, tiedToStat: "yellow_cards" },
+  ];
+  const forcedIndex = fields.findIndex((f) => f.tiedToStat === statKey);
+  const hiddenIndex = forcedIndex !== -1 ? forcedIndex : Math.floor(Math.random() * fields.length);
+  return { fields, hiddenIndex };
+}
+
+function renderMysteryPanel(fieldEls, fields, hiddenIndex, revealHidden) {
+  fields.forEach((f, i) => {
+    const el = fieldEls[i];
+    const isHidden = i === hiddenIndex;
+    if (isHidden && !revealHidden) {
+      el.textContent = f.label.toUpperCase() + ": ???";
+      el.classList.add("hidden-field");
+      el.classList.remove("revealed");
+    } else {
+      el.textContent = f.label.toUpperCase() + ": " + f.value;
+      el.classList.remove("hidden-field");
+      el.classList.add("revealed");
+    }
+  });
+}
+
+function renderRound() {
+  roundLocked = false;
+  els.result.classList.remove("show");
+  els.panelA.disabled = false;
+  els.panelB.disabled = false;
+  els.panelA.classList.remove("correct-pick", "wrong-pick");
+  els.panelB.classList.remove("correct-pick", "wrong-pick");
+
+  pickPair();
+
+  const a = buildMysteryFields(playerA);
+  mysteryFieldsA = a.fields;
+  hiddenFieldIndexA = a.hiddenIndex;
+
+  const b = buildMysteryFields(playerB);
+  mysteryFieldsB = b.fields;
+  hiddenFieldIndexB = b.hiddenIndex;
+
+  const statNoun = statLabel.toLowerCase().replace(" (career)", "");
+  els.instruction.textContent = "Which player has more career " + statNoun + "? Tap a side.";
+  els.aValue.textContent = "???";
+  els.bValue.textContent = "???";
+
+  // Occasionally reveal one side's name upfront (stat value still stays hidden).
+  // ~35% of rounds: one name is known going in, the rest stay fully blind.
+  const roll = Math.random();
+  if (roll < 0.175) {
+    revealedSide = "A";
+    els.aName.textContent = playerA.name;
+    els.aName.classList.add("pre-revealed");
+    els.bName.textContent = "";
+    els.bName.classList.remove("pre-revealed");
+  } else if (roll < 0.35) {
+    revealedSide = "B";
+    els.bName.textContent = playerB.name;
+    els.bName.classList.add("pre-revealed");
+    els.aName.textContent = "";
+    els.aName.classList.remove("pre-revealed");
+  } else {
+    revealedSide = null;
+    els.aName.textContent = "";
+    els.bName.textContent = "";
+    els.aName.classList.remove("pre-revealed");
+    els.bName.classList.remove("pre-revealed");
+  }
+
+  const aFieldEls = [els.aField0, els.aField1, els.aField2, els.aField3, els.aField4];
+  const bFieldEls = [els.bField0, els.bField1, els.bField2, els.bField3, els.bField4];
+  renderMysteryPanel(aFieldEls, mysteryFieldsA, hiddenFieldIndexA, false);
+  renderMysteryPanel(bFieldEls, mysteryFieldsB, hiddenFieldIndexB, false);
+}
+
+function recordPlayed(mode) {
+  gameStats[mode].played++;
+  saveModeStats(mode);
+}
+
+function recordCorrect(mode) {
+  gameStats[mode].streak++;
+  gameStats[mode].correct++;
+  saveModeStats(mode);
+  if (mode === currentMode) updateScoreboard();
+  if (MILESTONES.includes(gameStats[mode].streak) && !milestonesHitThisRun[mode].has(gameStats[mode].streak)) {
+    milestonesHitThisRun[mode].add(gameStats[mode].streak);
+    showMilestoneToast(gameStats[mode].streak);
+  }
+}
+
+function recordWrong(mode) {
+  if (gameStats[mode].streak > gameStats[mode].best) {
+    gameStats[mode].best = gameStats[mode].streak;
+  }
+  saveModeStats(mode);
+  if (mode === currentMode) updateScoreboard();
+}
+
+function handleChoice(side) {
+  if (roundLocked) return;
+  roundLocked = true;
+  els.panelA.disabled = true;
+  els.panelB.disabled = true;
+
+  const aFieldEls = [els.aField0, els.aField1, els.aField2, els.aField3, els.aField4];
+  const bFieldEls = [els.bField0, els.bField1, els.bField2, els.bField3, els.bField4];
+  renderMysteryPanel(aFieldEls, mysteryFieldsA, hiddenFieldIndexA, true);
+  renderMysteryPanel(bFieldEls, mysteryFieldsB, hiddenFieldIndexB, true);
+  els.aValue.textContent = playerA[statKey];
+  els.bValue.textContent = playerB[statKey];
+  els.aName.textContent = playerA.name;
+  els.bName.textContent = playerB.name;
+
+  const aVal = playerA[statKey];
+  const bVal = playerB[statKey];
+  const correct = (side === "A" && aVal >= bVal) || (side === "B" && bVal >= aVal);
+  const winningSide = aVal === bVal ? side : (aVal > bVal ? "A" : "B");
+
+  els.panelA.classList.add(winningSide === "A" ? "correct-pick" : "wrong-pick");
+  els.panelB.classList.add(winningSide === "B" ? "correct-pick" : "wrong-pick");
+
+  const statNoun = statLabel.toLowerCase().replace(" (career)", "");
+  els.result.classList.add("show");
+  maybePromptSignIn();
+
+  recordPlayed("hl");
+
+  if (correct) {
+    recordCorrect("hl");
+    els.resultTag.textContent = "Correct";
+    els.resultTag.className = "result-tag correct";
+    els.resultDetail.textContent = playerA.name + ": " + aVal + " · " + playerB.name + ": " + bVal + " " + statNoun + ". Streak now " + gameStats.hl.streak + ".";
+    els.resultActionsPlay.style.display = "flex";
+    els.resultActionsEnd.style.display = "none";
+  } else {
+    els.resultTag.textContent = "Wrong";
+    els.resultTag.className = "result-tag wrong";
+    els.resultDetail.textContent = playerA.name + ": " + aVal + " · " + playerB.name + ": " + bVal + " " + statNoun + ". Final streak: " + gameStats.hl.streak + ".";
+    els.resultActionsPlay.style.display = "none";
+    els.resultActionsEnd.style.display = "flex";
+    recordWrong("hl");
+  }
+}
+
+function showMilestoneToast(streakCount) {
+  const messages = {
+    5: "🔥 5 in a row, heating up",
+    10: "⚡ 10 streak, you know your football",
+    15: "🚀 15 straight, this is serious now",
+    20: "🏆 20 streak, elite territory",
+    25: "👑 25 in a row, are you even human",
+    30: "🌟 30 streak, legendary",
+  };
+  const toast = document.getElementById("milestoneToast");
+  toast.textContent = messages[streakCount] || (streakCount + " streak!");
+  toast.classList.add("show");
+  setTimeout(() => toast.classList.remove("show"), 2200);
+}
+
+// ---- Mode switching ----
+let currentMode = "hl";
+
+function showModeUI() {
+  document.getElementById("modeTabs").style.display = "flex";
+  document.getElementById("homeBtn").style.display = "flex";
+  document.getElementById("tabHL").classList.toggle("active", currentMode === "hl");
+  document.getElementById("tabOOO").classList.toggle("active", currentMode === "ooo");
+  document.getElementById("tabRank").classList.toggle("active", currentMode === "rank");
+  document.getElementById("matchup").style.display = currentMode === "hl" ? "block" : "none";
+  document.getElementById("oooMatchup").style.display = currentMode === "ooo" ? "block" : "none";
+  document.getElementById("rankMatchup").style.display = currentMode === "rank" ? "block" : "none";
+  const titles = {
+    hl: 'Stat <span class="or-word">Duel</span>',
+    ooo: 'Odd <span class="or-word">One</span> Out',
+    rank: 'Rank <span class="or-word">\'Em</span>',
+  };
+  const subtitles = {
+    hl: "Guess the stat before the name drops.",
+    ooo: "Spot the player who doesn't belong.",
+    rank: "Order all four, highest to lowest.",
+  };
+  document.getElementById("gameTitle").innerHTML = titles[currentMode];
+  document.getElementById("gameSubtitle").textContent = subtitles[currentMode];
+  updateScoreboard();
+}
+
+function goHome() {
+  document.getElementById("startScreen").style.display = "block";
+  document.getElementById("modeTabs").style.display = "none";
+  document.getElementById("homeBtn").style.display = "none";
+  document.getElementById("matchup").style.display = "none";
+  document.getElementById("oooMatchup").style.display = "none";
+  document.getElementById("rankMatchup").style.display = "none";
+  document.getElementById("gameTitle").innerHTML = 'Pick Your <span class="or-word">Game</span>';
+  document.getElementById("gameSubtitle").textContent = "Two ways to test your football knowledge.";
+}
+document.getElementById("homeBtn").addEventListener("click", goHome);
+
+document.getElementById("btnPlayHL").addEventListener("click", () => {
+  document.getElementById("startScreen").style.display = "none";
+  currentMode = "hl";
+  showModeUI();
+  renderRound();
+});
+document.getElementById("btnPlayOOO").addEventListener("click", () => {
+  document.getElementById("startScreen").style.display = "none";
+  currentMode = "ooo";
+  showModeUI();
+  renderOOORound();
+});
+document.getElementById("btnPlayRank").addEventListener("click", () => {
+  document.getElementById("startScreen").style.display = "none";
+  currentMode = "rank";
+  showModeUI();
+  renderRankRound();
+});
+document.getElementById("tabHL").addEventListener("click", () => {
+  currentMode = "hl";
+  showModeUI();
+  renderRound();
+});
+document.getElementById("tabOOO").addEventListener("click", () => {
+  currentMode = "ooo";
+  showModeUI();
+  renderOOORound();
+});
+document.getElementById("tabRank").addEventListener("click", () => {
+  currentMode = "rank";
+  showModeUI();
+  renderRankRound();
+});
+
+els.panelA.addEventListener("click", () => handleChoice("A"));
+els.panelB.addEventListener("click", () => handleChoice("B"));
+els.btnNext.addEventListener("click", renderRound);
+els.btnRestart.addEventListener("click", () => {
+  gameStats.hl.streak = 0;
+  milestonesHitThisRun.hl = new Set();
+  updateScoreboard();
+  renderRound();
+});
+els.btnShare.addEventListener("click", () => {
+  const text = "I hit a streak of " + gameStats.hl.streak + " on Stat Duel. Beat me!";
+  if (navigator.share) {
+    navigator.share({ text }).catch(() => {});
+  } else {
+    navigator.clipboard.writeText(text);
+    els.btnShare.textContent = "Copied!";
+    setTimeout(() => (els.btnShare.textContent = "Share result"), 1500);
+  }
+});
+
+// ---- Odd One Out ----
+const oooEls = {
+  instruction: document.getElementById("oooInstruction"),
+  cards: [0, 1, 2, 3].map((i) => document.getElementById("oooCard" + i)),
+  names: [0, 1, 2, 3].map((i) => document.getElementById("oooName" + i)),
+  metas: [0, 1, 2, 3].map((i) => document.getElementById("oooMeta" + i)),
+  result: document.getElementById("oooResult"),
+  resultTag: document.getElementById("oooResultTag"),
+  resultDetail: document.getElementById("oooResultDetail"),
+  resultActionsPlay: document.getElementById("oooResultActionsPlay"),
+  resultActionsEnd: document.getElementById("oooResultActionsEnd"),
+  btnNext: document.getElementById("oooBtnNext"),
+  btnShare: document.getElementById("oooBtnShare"),
+  btnRestart: document.getElementById("oooBtnRestart"),
+};
+
+let oooCurrentPlayers = [];
+let oooOddIndex = 0;
+let oooConnectionLabel = "";
+let oooConnectionField = "";
+let oooMode = "stat";
+let oooConnectionClub = "";
+let oooLocked = false;
+
+function getAllClubs(player) {
+  return [player.club, ...(player.former_clubs || [])];
+}
+
+function buildTeammateRound() {
+  const clubCounts = {};
+  PLAYERS.forEach((p) => {
+    getAllClubs(p).forEach((club) => {
+      if (!clubCounts[club]) clubCounts[club] = [];
+      clubCounts[club].push(p);
+    });
+  });
+
+  const eligibleClubs = Object.entries(clubCounts).filter(([, list]) => list.length >= 3);
+  if (eligibleClubs.length === 0) return null;
+
+  const [club, groupPlayers] = eligibleClubs[Math.floor(Math.random() * eligibleClubs.length)];
+  const shuffledGroup = [...groupPlayers].sort(() => Math.random() - 0.5);
+  const three = shuffledGroup.slice(0, 3);
+  const threeNames = new Set(three.map((p) => p.name));
+
+  const outsiders = PLAYERS.filter((p) => !getAllClubs(p).includes(club) && !threeNames.has(p.name));
+  if (outsiders.length === 0) return null;
+
+  const oddPlayer = outsiders[Math.floor(Math.random() * outsiders.length)];
+  const combined = [...three, oddPlayer].sort(() => Math.random() - 0.5);
+  const oddIndex = combined.findIndex((p) => p.name === oddPlayer.name);
+
+  return { players: combined, oddIndex, mode: "teammate", connectionClub: club, connectionLabel: "spent time at " + club };
+}
+
+function buildOddOneOutRound() {
+  // 50/50 chance of a teammate-history round vs. a stat-similarity round
+  if (Math.random() < 0.5) {
+    const teammateRound = buildTeammateRound();
+    if (teammateRound) return teammateRound;
+    // fall through to stat-based if no valid teammate group was found
+  }
+
+  const statOptions = [
+    { field: "goals_scored", label: "career goal tally" },
+    { field: "assists", label: "career assist tally" },
+    { field: "appearances_starts", label: "career appearance count" },
+  ];
+  const stat = statOptions[Math.floor(Math.random() * statOptions.length)];
+
+  const sorted = [...PLAYERS].sort((a, b) => a[stat.field] - b[stat.field]);
+
+  // Try to find 3 players clustered close together in this stat, with a 4th
+  // player clearly far outside that cluster, so the connection takes real
+  // stat knowledge to spot rather than surface-level recognition.
+  for (let attempt = 0; attempt < 25; attempt++) {
+    const startIdx = Math.floor(Math.random() * (sorted.length - 3));
+    const cluster = sorted.slice(startIdx, startIdx + 3);
+    const clusterSpread = cluster[2][stat.field] - cluster[0][stat.field];
+
+    const farCandidates = sorted.filter((p, i) => {
+      if (i >= startIdx && i < startIdx + 3) return false;
+      return Math.abs(p[stat.field] - cluster[1][stat.field]) > clusterSpread + 15;
+    });
+
+    if (farCandidates.length > 0) {
+      const oddPlayer = farCandidates[Math.floor(Math.random() * farCandidates.length)];
+      const combined = [...cluster, oddPlayer].sort(() => Math.random() - 0.5);
+      const oddIndex = combined.findIndex((p) => p.name === oddPlayer.name);
+      return { players: combined, oddIndex, mode: "stat", connectionValue: stat.field, connectionLabel: stat.label };
+    }
+  }
+
+  // Fallback: dataset too small/clustered to find a clean outlier, just shuffle four random players
+  const shuffled = [...PLAYERS].sort(() => Math.random() - 0.5).slice(0, 4);
+  return { players: shuffled, oddIndex: 3, mode: "stat", connectionValue: "N/A", connectionLabel: stat.label };
+}
+
+function renderOOORound() {
+  oooLocked = false;
+  oooEls.result.classList.remove("show");
+  oooEls.cards.forEach((c) => {
+    c.disabled = false;
+    c.classList.remove("correct-pick", "wrong-pick");
+  });
+
+  const round = buildOddOneOutRound();
+  oooCurrentPlayers = round.players;
+  oooOddIndex = round.oddIndex;
+  oooConnectionLabel = round.connectionLabel;
+  oooConnectionField = round.connectionValue;
+  oooMode = round.mode;
+  oooConnectionClub = round.connectionClub;
+
+  oooEls.instruction.textContent = "Which player doesn't belong with the other three?";
+  round.players.forEach((p, i) => {
+    oooEls.names[i].textContent = p.name;
+    oooEls.metas[i].textContent = p.position + " - " + p.club;
+  });
+}
+
+function statShortLabel(field) {
+  if (field === "goals_scored") return "goals";
+  if (field === "assists") return "assists";
+  if (field === "appearances_starts") return "apps";
+  return "";
+}
+
+function handleOOOChoice(idx) {
+  if (oooLocked) return;
+  oooLocked = true;
+  oooEls.cards.forEach((c) => (c.disabled = true));
+
+  // Reveal the connecting detail on every card
+  if (oooMode === "teammate") {
+    oooCurrentPlayers.forEach((p, i) => {
+      const clubList = getAllClubs(p).join(", ");
+      oooEls.metas[i].textContent = p.position + " - Clubs: " + clubList;
+    });
+  } else {
+    const shortLabel = statShortLabel(oooConnectionField);
+    oooCurrentPlayers.forEach((p, i) => {
+      const statValue = oooConnectionField !== "N/A" ? p[oooConnectionField] + " " + shortLabel : "";
+      oooEls.metas[i].textContent = p.position + " - " + p.club + (statValue ? " - " + statValue : "");
+    });
+  }
+
+  const correct = idx === oooOddIndex;
+  oooEls.cards[oooOddIndex].classList.add("correct-pick");
+  if (!correct) oooEls.cards[idx].classList.add("wrong-pick");
+
+  oooEls.result.classList.add("show");
+  maybePromptSignIn();
+  recordPlayed("ooo");
+
+  if (correct) {
+    recordCorrect("ooo");
+    oooEls.resultTag.textContent = "Correct";
+    oooEls.resultTag.className = "result-tag correct";
+    oooEls.resultDetail.textContent = (oooMode === "teammate" ? "The other three all " + oooConnectionLabel + "." : "The other three had a similar " + oooConnectionLabel + ".") + " Streak now " + gameStats.ooo.streak + ".";
+    oooEls.resultActionsPlay.style.display = "flex";
+    oooEls.resultActionsEnd.style.display = "none";
+  } else {
+    oooEls.resultTag.textContent = "Wrong";
+    oooEls.resultTag.className = "result-tag wrong";
+    oooEls.resultDetail.textContent = (oooMode === "teammate" ? "The other three all " + oooConnectionLabel + "." : "The other three had a similar " + oooConnectionLabel + ".") + " Final streak: " + gameStats.ooo.streak + ".";
+    oooEls.resultActionsPlay.style.display = "none";
+    oooEls.resultActionsEnd.style.display = "flex";
+    recordWrong("ooo");
+  }
+}
+
+oooEls.cards.forEach((card, i) => card.addEventListener("click", () => handleOOOChoice(i)));
+oooEls.btnNext.addEventListener("click", renderOOORound);
+oooEls.btnRestart.addEventListener("click", () => {
+  gameStats.ooo.streak = 0;
+  milestonesHitThisRun.ooo = new Set();
+  updateScoreboard();
+  renderOOORound();
+});
+oooEls.btnShare.addEventListener("click", () => {
+  const text = "I hit a streak of " + gameStats.ooo.streak + " on Odd One Out. Beat me!";
+  if (navigator.share) {
+    navigator.share({ text }).catch(() => {});
+  } else {
+    navigator.clipboard.writeText(text);
+    oooEls.btnShare.textContent = "Copied!";
+    setTimeout(() => (oooEls.btnShare.textContent = "Share result"), 1500);
+  }
+});
+
+// ---- Rank 'Em ----
+const rankEls = {
+  statBanner: document.getElementById("rankStatBanner"),
+  instruction: document.getElementById("rankInstruction"),
+  cards: [0, 1, 2, 3].map((i) => document.getElementById("rankCard" + i)),
+  badges: [0, 1, 2, 3].map((i) => document.getElementById("rankBadge" + i)),
+  names: [0, 1, 2, 3].map((i) => document.getElementById("rankName" + i)),
+  metas: [0, 1, 2, 3].map((i) => document.getElementById("rankMeta" + i)),
+  result: document.getElementById("rankResult"),
+  resultTag: document.getElementById("rankResultTag"),
+  resultDetail: document.getElementById("rankResultDetail"),
+  resultActionsPlay: document.getElementById("rankResultActionsPlay"),
+  resultActionsEnd: document.getElementById("rankResultActionsEnd"),
+  btnNext: document.getElementById("rankBtnNext"),
+  btnShare: document.getElementById("rankBtnShare"),
+  btnRestart: document.getElementById("rankBtnRestart"),
+};
+
+let rankPlayers = [];
+let rankStatKey = "";
+let rankStatLabel = "";
+let rankCorrectOrder = [];
+let rankUserOrder = [];
+let rankLocked = false;
+
+function pickRankRoundData() {
+  // Try to find a stat category where at least 4 players have distinct values,
+  // so the round never has a tie that makes the correct order ambiguous.
+  for (let attempt = 0; attempt < 30; attempt++) {
+    const stat = STATS[Math.floor(Math.random() * STATS.length)];
+    const shuffled = [...PLAYERS].sort(() => Math.random() - 0.5);
+    const seenValues = new Set();
+    const uniquePool = [];
+    for (const p of shuffled) {
+      if (!seenValues.has(p[stat.key])) {
+        seenValues.add(p[stat.key]);
+        uniquePool.push(p);
+      }
+    }
+    if (uniquePool.length >= 4) {
+      return { stat, players: uniquePool.slice(0, 4) };
+    }
+  }
+  // Fallback (only hit if the dataset genuinely can't produce 4 distinct values for any stat)
+  const stat = STATS[0];
+  return { stat, players: [...PLAYERS].sort(() => Math.random() - 0.5).slice(0, 4) };
+}
+
+function renderRankRound() {
+  rankLocked = false;
+  rankUserOrder = [];
+  rankEls.result.classList.remove("show");
+  rankEls.cards.forEach((c) => {
+    c.disabled = false;
+    c.classList.remove("correct-pick", "wrong-pick", "picked");
+  });
+  rankEls.badges.forEach((b) => {
+    b.classList.remove("show");
+    b.textContent = "";
+  });
+
+  const { stat, players } = pickRankRoundData();
+  rankStatKey = stat.key;
+  rankStatLabel = stat.label;
+  rankEls.statBanner.textContent = stat.label;
+  rankEls.instruction.textContent = "Tap in order, highest to lowest. Tap again to undo.";
+
+  rankPlayers = players;
+  rankCorrectOrder = [...rankPlayers].sort((a, b) => b[rankStatKey] - a[rankStatKey]);
+
+  rankPlayers.forEach((p, i) => {
+    rankEls.names[i].textContent = p.name;
+    rankEls.metas[i].textContent = p.position + " - " + p.club;
+  });
+}
+
+function finishRankRound() {
+  rankLocked = true;
+  rankEls.cards.forEach((c) => (c.disabled = true));
+
+  let correctCount = 0;
+  rankPlayers.forEach((p, i) => {
+    rankEls.metas[i].textContent = p.position + " - " + p[rankStatKey] + " " + rankStatLabel.toLowerCase().replace(" (career)", "");
+    const userPickIndex = rankUserOrder.indexOf(i);
+    const correctPickIndex = rankCorrectOrder.findIndex((cp) => cp.name === p.name);
+    if (userPickIndex === correctPickIndex) correctCount++;
+  });
+
+  const allCorrect = correctCount === 4;
+
+  rankPlayers.forEach((p, i) => {
+    rankEls.cards[i].classList.remove("picked");
+    rankEls.cards[i].classList.add(
+      rankUserOrder.indexOf(i) === rankCorrectOrder.findIndex((cp) => cp.name === p.name) ? "correct-pick" : "wrong-pick"
+    );
+  });
+
+  rankEls.result.classList.add("show");
+  maybePromptSignIn();
+  recordPlayed("rank");
+
+  if (allCorrect) {
+    recordCorrect("rank");
+    rankEls.resultTag.textContent = "Correct";
+    rankEls.resultTag.className = "result-tag correct";
+    rankEls.resultDetail.textContent = "Perfect order! Streak now " + gameStats.rank.streak + ".";
+    rankEls.resultActionsPlay.style.display = "flex";
+    rankEls.resultActionsEnd.style.display = "none";
+  } else {
+    rankEls.resultTag.textContent = "Wrong";
+    rankEls.resultTag.className = "result-tag wrong";
+    rankEls.resultDetail.textContent = correctCount + " of 4 in the right spot. Final streak: " + gameStats.rank.streak + ".";
+    rankEls.resultActionsPlay.style.display = "none";
+    rankEls.resultActionsEnd.style.display = "flex";
+    recordWrong("rank");
+  }
+}
+
+function handleRankTap(i) {
+  if (rankLocked) return;
+
+  const existingIndex = rankUserOrder.indexOf(i);
+  if (existingIndex !== -1) {
+    // Already selected: tapping again un-presses it and renumbers whatever's left
+    rankUserOrder.splice(existingIndex, 1);
+    rankEls.cards[i].classList.remove("picked");
+    rankEls.badges[i].classList.remove("show");
+    rankEls.badges[i].textContent = "";
+    rankUserOrder.forEach((cardIndex, orderPos) => {
+      rankEls.badges[cardIndex].textContent = orderPos + 1;
+    });
+    return;
+  }
+
+  rankUserOrder.push(i);
+  rankEls.cards[i].classList.add("picked");
+  rankEls.badges[i].classList.add("show");
+  rankEls.badges[i].textContent = rankUserOrder.length;
+
+  if (rankUserOrder.length === 4) {
+    finishRankRound();
+  }
+}
+
+rankEls.cards.forEach((card, i) => card.addEventListener("click", () => handleRankTap(i)));
+rankEls.btnNext.addEventListener("click", renderRankRound);
+rankEls.btnRestart.addEventListener("click", () => {
+  gameStats.rank.streak = 0;
+  milestonesHitThisRun.rank = new Set();
+  updateScoreboard();
+  renderRankRound();
+});
+rankEls.btnShare.addEventListener("click", () => {
+  const text = "I hit a streak of " + gameStats.rank.streak + " on Rank 'Em. Beat me!";
+  if (navigator.share) {
+    navigator.share({ text }).catch(() => {});
+  } else {
+    navigator.clipboard.writeText(text);
+    rankEls.btnShare.textContent = "Copied!";
+    setTimeout(() => (rankEls.btnShare.textContent = "Share result"), 1500);
+  }
+});
+
+const menuBtn = document.getElementById("menuBtn");
+const closeMenuBtn = document.getElementById("closeMenuBtn");
+const menuOverlay = document.getElementById("menuOverlay");
+const wrap = document.querySelector(".wrap");
+const legalPages = {
+  privacy: document.getElementById("pagePrivacy"),
+  terms: document.getElementById("pageTerms"),
+  about: document.getElementById("pageAbout"),
+  stats: document.getElementById("pageStats"),
+};
+
+function openMenu() { menuOverlay.classList.add("open"); }
+function closeMenu() { menuOverlay.classList.remove("open"); }
+
+function showGame() {
+  wrap.style.display = "block";
+  Object.values(legalPages).forEach((p) => p.classList.remove("open"));
+  closeMenu();
+}
+
+function showLegalPage(key) {
+  wrap.style.display = "none";
+  Object.values(legalPages).forEach((p) => p.classList.remove("open"));
+  legalPages[key].classList.add("open");
+  closeMenu();
+  window.scrollTo(0, 0);
+
+  if (key === "stats") {
+    const prefixes = { hl: "hl", ooo: "ooo", rank: "rank" };
+    MODE_KEYS.forEach((mode) => {
+      const p = prefixes[mode];
+      const s = gameStats[mode];
+      document.getElementById(p + "StatBest").textContent = s.best;
+      document.getElementById(p + "StatPlayed").textContent = s.played;
+      document.getElementById(p + "StatCorrect").textContent = s.correct;
+      const acc = s.played > 0 ? Math.round((s.correct / s.played) * 100) : 0;
+      document.getElementById(p + "StatAccuracy").textContent = acc + "%";
+    });
+
+    let bestMode = "hl";
+    MODE_KEYS.forEach((mode) => {
+      if (gameStats[mode].best > gameStats[bestMode].best) bestMode = mode;
+    });
+    const bestStreak = gameStats[bestMode].best;
+    document.getElementById("bestGameName").textContent = bestStreak > 0 ? GAME_NAMES[bestMode] : "-";
+    document.getElementById("bestGameStreak").textContent = bestStreak > 0
+      ? bestStreak + " streak"
+      : "Play a game to set your first record";
+  }
+}
+
+menuBtn.addEventListener("click", openMenu);
+closeMenuBtn.addEventListener("click", closeMenu);
+document.getElementById("menuPlay").addEventListener("click", showGame);
+document.getElementById("menuStats").addEventListener("click", () => showLegalPage("stats"));
+document.getElementById("menuAccount").addEventListener("click", () => {
+  if (currentUser && supabaseClient) {
+    supabaseClient.auth.signOut();
+    closeMenu();
+  } else {
+    closeMenu();
+    openSignInModal();
+  }
+});
+document.getElementById("menuPrivacy").addEventListener("click", () => showLegalPage("privacy"));
+document.getElementById("menuTerms").addEventListener("click", () => showLegalPage("terms"));
+document.getElementById("menuAbout").addEventListener("click", () => showLegalPage("about"));
+document.querySelectorAll("[data-back]").forEach((btn) => btn.addEventListener("click", showGame));
+
+// ==================== SUPABASE AUTH + CLOUD SYNC ====================
+// Fill these in with your real project values from Supabase Project Settings > API.
+// Until filled in, the game runs exactly as before with local-only progress.
+const SUPABASE_URL = "https://ubimnggbsayusswmbuea.supabase.co";
+const SUPABASE_ANON_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InViaW1uZ2dic2F5dXNzd21idWVhIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODUxNjg4MzMsImV4cCI6MjEwMDc0NDgzM30.u6CRObacsRL1_VPCsDkcGbzFuLoafw7zRYVI6w70f2U";
+
+let supabaseClient = null;
+let currentUser = null;
+
+if (SUPABASE_URL !== "YOUR_SUPABASE_PROJECT_URL" && SUPABASE_ANON_KEY !== "YOUR_SUPABASE_ANON_KEY") {
+  try {
+    supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+  } catch (e) {
+    console.error("Supabase failed to initialize:", e);
+  }
+}
+
+const signInOverlay = document.getElementById("signInOverlay");
+function openSignInModal() { signInOverlay.classList.add("open"); }
+function closeSignInModal() { signInOverlay.classList.remove("open"); }
+document.getElementById("closeSignInBtn").addEventListener("click", closeSignInModal);
+
+document.getElementById("btnSkipSignIn").addEventListener("click", () => {
+  localStorage.setItem("seenSignInPrompt", "1");
+  closeSignInModal();
+});
+
+document.getElementById("btnSignInGoogle").addEventListener("click", async () => {
+  if (!supabaseClient) {
+    alert("Sign-in isn't connected yet. This button will work once a real Supabase project is configured.");
+    return;
+  }
+  await supabaseClient.auth.signInWithOAuth({ provider: "google" });
+});
+
+document.getElementById("btnSendMagicLink").addEventListener("click", async () => {
+  const email = document.getElementById("emailInput").value.trim();
+  const statusMsg = document.getElementById("emailStatusMsg");
+  if (!email) {
+    statusMsg.textContent = "Enter a valid email first.";
+    return;
+  }
+  if (!supabaseClient) {
+    statusMsg.textContent = "Sign-in isn't connected yet (Supabase not configured).";
+    return;
+  }
+  const { error } = await supabaseClient.auth.signInWithOtp({ email });
+  statusMsg.textContent = error ? "Something went wrong. Try again." : "Check your email for a sign-in link!";
+});
+
+// Show the sign-in prompt once, after the player's first completed round this session,
+// but only if they haven't seen it (or signed in) before.
+let hasPromptedThisSession = false;
+function maybePromptSignIn() {
+  if (hasPromptedThisSession) return;
+  if (currentUser) return;
+  if (localStorage.getItem("seenSignInPrompt")) return;
+  hasPromptedThisSession = true;
+  setTimeout(() => openSignInModal(), 900);
+}
+
+// Pushes local stats to Supabase, merging with whatever's already there
+// (keeps the higher best_streak, sums played/correct) so nothing gets lost.
+async function syncStatsToCloud() {
+  if (!supabaseClient || !currentUser) return;
+  for (const mode of MODE_KEYS) {
+    const local = gameStats[mode];
+    const { data: existing } = await supabaseClient
+      .from("game_stats")
+      .select("*")
+      .eq("user_id", currentUser.id)
+      .eq("mode", mode)
+      .maybeSingle();
+
+    const merged = {
+      user_id: currentUser.id,
+      mode: mode,
+      best_streak: Math.max(local.best, existing ? existing.best_streak : 0),
+      played: local.played + (existing ? existing.played : 0),
+      correct: local.correct + (existing ? existing.correct : 0),
+    };
+
+    await supabaseClient.from("game_stats").upsert(merged);
+
+    // Reflect the merged (authoritative) numbers back into local state
+    gameStats[mode].best = merged.best_streak;
+    gameStats[mode].played = merged.played;
+    gameStats[mode].correct = merged.correct;
+    saveModeStats(mode);
+  }
+  updateScoreboard();
+}
+
+function updateAccountMenuLabel() {
+  const btn = document.getElementById("menuAccount");
+  if (currentUser) {
+    btn.textContent = "Sign Out (" + (currentUser.email || "account") + ")";
+  } else {
+    btn.textContent = "Sign In";
+  }
+}
+
+if (supabaseClient) {
+  supabaseClient.auth.onAuthStateChange(async (event, session) => {
+    if (session && session.user) {
+      currentUser = session.user;
+      localStorage.setItem("seenSignInPrompt", "1");
+      closeSignInModal();
+      await supabaseClient.from("profiles").upsert({ id: currentUser.id });
+      await syncStatsToCloud();
+    } else {
+      currentUser = null;
+    }
+    updateAccountMenuLabel();
+  });
+}
+
+</script>
+</body>
+</html>
